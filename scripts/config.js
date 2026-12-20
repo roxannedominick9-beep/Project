@@ -1,20 +1,21 @@
 /* ==========================================================================
    V-SCHOLAR CONFIG & SHARED UTILITIES (scripts/config.js)
-   - Danh sách 7 lĩnh vực chuẩn kèm ảnh minh họa ./assets/...
-   - Quản lý Auth Navbar, LocalStorage (Posts, Favorites, Comments, Users)
-   - CrossRef Public API helper (fetch + async/await)
+   - Khóa LocalStorage chuẩn: users, currentUser, vscholar_posts,
+     vscholar_favorites_${username}, vscholar_comments_${articleId}
+   - Công thức tạo trích dẫn APA tự động
+   - Tích hợp CrossRef Public API (fetch + async/await)
    - Chatbot AI hỗ trợ tra cứu học thuật
    ========================================================================== */
 
 (() => {
   "use strict";
 
-  // Cấu hình khóa lưu trữ trong LocalStorage
+  // Các khóa localStorage theo quy chuẩn dự án
   const STORAGE_KEYS = {
+    USERS: "users",
+    CURRENT_USER: "currentUser",
     POSTS: "vscholar_posts",
-    FAVORITES: "vscholar_favorites",
-    USERS: "vscholar_users",
-    CURRENT_USER: "vscholar_current_user",
+    FAVORITES_PREFIX: "vscholar_favorites_",
     COMMENTS_PREFIX: "vscholar_comments_"
   };
 
@@ -24,7 +25,7 @@
       id: "vat-ly",
       num: "01",
       name: "Vật Lý & Vũ Trụ",
-      desc: "Sóng hấp dẫn, lỗ đen siêu khối lượng, plasma & bão địa từ.",
+      desc: "Sóng hấp dẫn, lỗ đen & plasma.",
       image: "./assets/physics.svg",
       crossrefQuery: "gravitational waves black hole plasma"
     },
@@ -32,7 +33,7 @@
       id: "y-sinh",
       num: "02",
       name: "Y Sinh & Y Dược",
-      desc: "Cơ sinh học mô xương, tim mạch học & sinh thiết lỏng.",
+      desc: "Cơ sinh học xương & tim mạch.",
       image: "./assets/biomed.svg",
       crossrefQuery: "bone remodeling osteocyte biomechanics"
     },
@@ -40,7 +41,7 @@
       id: "ai-cntt",
       num: "03",
       name: "AI & CNTT",
-      desc: "Transformer 3D y khoa, mô hình ngôn ngữ lớn & RAG.",
+      desc: "Transformer y khoa & LLM RAG.",
       image: "./assets/ai.svg",
       crossrefQuery: "transformer medical imaging deep learning"
     },
@@ -48,7 +49,7 @@
       id: "vat-lieu",
       num: "04",
       name: "Vật Liệu Tiên Tiến & Nano",
-      desc: "Graphene, MXene 3D, MOF-74 & điện cực siêu tụ điện.",
+      desc: "Graphene, MXene & MOF-74.",
       image: "./assets/materials.svg",
       crossrefQuery: "graphene MXene supercapacitor electrode"
     },
@@ -56,7 +57,7 @@
       id: "biotech",
       num: "05",
       name: "Công Nghệ Sinh Học",
-      desc: "Chỉnh sửa gen CRISPR-Cas12a & metagenomics vi sinh.",
+      desc: "CRISPR-Cas12a & metagenomics.",
       image: "./assets/biotech.svg",
       crossrefQuery: "CRISPR Cas12a gene editing"
     },
@@ -64,7 +65,7 @@
       id: "nang-luong",
       num: "06",
       name: "Môi Trường & Năng Lượng",
-      desc: "Pin mặt trời Perovskite 2D & điện phân hydro xanh.",
+      desc: "Pin Perovskite & hydro xanh.",
       image: "./assets/energy.svg",
       crossrefQuery: "perovskite solar cell green hydrogen"
     },
@@ -72,13 +73,13 @@
       id: "kinh-te",
       num: "07",
       name: "Kinh Tế Số & Dữ Liệu",
-      desc: "Tài chính xanh, tín chỉ Carbon & chấm điểm tín dụng số.",
+      desc: "Tín chỉ Carbon & Fintech.",
       image: "./assets/economics.svg",
       crossrefQuery: "carbon credit green finance fintech"
     }
   ];
 
-  // Hàm chống XSS khi chèn văn bản vào HTML
+  // Hàm chống XSS khi render HTML động
   function escapeHtml(value) {
     if (value === null || value === undefined) return "";
     return String(value)
@@ -89,7 +90,7 @@
       .replace(/'/g, "&#39;");
   }
 
-  // Kiểm tra an toàn URL trước khi gắn vào href
+  // Kiểm tra đường dẫn URL hợp lệ
   function safeHttpUrl(url) {
     if (!url || typeof url !== "string") return "";
     try {
@@ -100,12 +101,11 @@
     }
   }
 
-  // Tìm thông tin lĩnh vực theo id
   function getFieldById(fieldId) {
     return window.VSCHOLAR_FIELDS.find((f) => f.id === fieldId) || null;
   }
 
-  // Lấy danh sách bài tự đăng trong localStorage (vscholar_posts)
+  // Lấy / lưu danh sách bài tự đăng trong localStorage (vscholar_posts)
   function getUserPosts() {
     try {
       const parsed = JSON.parse(localStorage.getItem(STORAGE_KEYS.POSTS) || "[]");
@@ -119,40 +119,12 @@
     localStorage.setItem(STORAGE_KEYS.POSTS, JSON.stringify(posts));
   }
 
-  // Gộp dữ liệu mẫu từ articles-data.js và bài người dùng tự đăng từ localStorage
+  // Gộp bài mẫu articles-data.js + bài người dùng tự đăng vscholar_posts
   function getAllLocalArticles() {
-    const userPosts = getUserPosts();
-    const samplePosts = window.VSCHOLAR_ARTICLES_DATA || [];
-    return [...userPosts, ...samplePosts];
+    return [...getUserPosts(), ...(window.VSCHOLAR_ARTICLES_DATA || [])];
   }
 
-  // Quản lý danh sách ID bài báo yêu thích (vscholar_favorites)
-  function getFavorites() {
-    try {
-      const parsed = JSON.parse(localStorage.getItem(STORAGE_KEYS.FAVORITES) || "[]");
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
-    }
-  }
-
-  function isFavorite(articleId) {
-    return getFavorites().includes(articleId);
-  }
-
-  function toggleFavorite(articleId) {
-    const favs = getFavorites();
-    const idx = favs.indexOf(articleId);
-    if (idx >= 0) {
-      favs.splice(idx, 1);
-    } else {
-      favs.unshift(articleId);
-    }
-    localStorage.setItem(STORAGE_KEYS.FAVORITES, JSON.stringify(favs));
-    return idx < 0;
-  }
-
-  // Quản lý tài khoản đăng nhập (LocalStorage)
+  // Quản lý tài khoản đăng nhập (khóa users và currentUser)
   function getUsers() {
     try {
       const parsed = JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || "[]");
@@ -178,41 +150,82 @@
     }
   }
 
-  // Tạo chuỗi trích dẫn chuẩn APA 7th cho một bài báo
-  function buildApaCitation(article) {
-    const doiPart = article.doi ? ` https://doi.org/${article.doi}` : "";
-    return `${article.author} (${article.year}). ${article.title}. Vietnam Journal of Science & Scholarly Research (V-Scholar).${doiPart}`;
+  // Khóa lưu bài yêu thích theo username: vscholar_favorites_${username}
+  function getFavoriteStorageKey() {
+    const user = getCurrentUser();
+    const username = user?.username || user?.email || "guest";
+    return `${STORAGE_KEYS.FAVORITES_PREFIX}${username}`;
   }
 
-  // Gọi CrossRef Public API bằng fetch + async/await
-  async function searchCrossRef({ query = "", rows = 6, sort = "is-referenced-by-count" } = {}) {
-    const params = new URLSearchParams({
-      query: query.trim() || "artificial intelligence medicine",
-      rows: String(rows),
-      filter: "type:journal-article",
-      select: "DOI,title,author,abstract,container-title,is-referenced-by-count,published,created,URL",
-      mailto: "vscholar.mindx@example.com"
-    });
-    if (sort && sort !== "relevance") {
-      params.set("sort", sort);
-      params.set("order", "desc");
+  function getFavorites() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(getFavoriteStorageKey()) || "[]");
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
     }
-    const res = await fetch(`https://api.crossref.org/works?${params.toString()}`);
+  }
+
+  function isFavorite(articleId) {
+    return getFavorites().includes(articleId);
+  }
+
+  function toggleFavorite(articleId) {
+    const key = getFavoriteStorageKey();
+    const favs = getFavorites();
+    const idx = favs.indexOf(articleId);
+    if (idx >= 0) {
+      favs.splice(idx, 1);
+    } else {
+      favs.unshift(articleId);
+    }
+    localStorage.setItem(key, JSON.stringify(favs));
+    return idx < 0;
+  }
+
+  // Công thức tạo trích dẫn APA tự động theo đúng chuẩn đề bài
+  function buildApaCitation(article) {
+    return `${article.author} (${article.year}). ${article.title}. V-Scholar Journal. https://doi.org/${article.doi}`;
+  }
+
+  // CrossRef Public API: Tìm công trình khoa học quốc tế (hỗ trợ rows & offset để tải thêm nhiều bài)
+  async function searchCrossRef({ query = "", rows = 12, offset = 0 } = {}) {
+    const q = query.trim() || "artificial intelligence medicine";
+    const url = `https://api.crossref.org/works?query=${encodeURIComponent(q)}&rows=${rows}&offset=${offset}&filter=type:journal-article&select=DOI,title,author,abstract,container-title,is-referenced-by-count,published,created,URL`;
+
+    try {
+      const cached = sessionStorage.getItem(`cr_list_${url}`);
+      if (cached) return JSON.parse(cached);
+    } catch {
+      // Bỏ qua lỗi đọc sessionStorage
+    }
+
+    const res = await fetch(url);
     if (!res.ok) throw new Error(`CrossRef API lỗi HTTP ${res.status}`);
     const json = await res.json();
-    return json.message?.items || [];
+    const result = {
+      items: json.message?.items || [],
+      total: json.message?.["total-results"] || 0
+    };
+
+    try {
+      sessionStorage.setItem(`cr_list_${url}`, JSON.stringify(result));
+    } catch {
+      // Bỏ qua khi đầy sessionStorage
+    }
+    return result;
   }
 
+  // CrossRef Public API: Lấy chi tiết theo mã DOI
   async function fetchCrossRefByDoi(doi) {
-    const res = await fetch(
-      `https://api.crossref.org/works/${encodeURIComponent(doi)}?mailto=vscholar.mindx@example.com`
-    );
+    const url = `https://api.crossref.org/works/${encodeURIComponent(doi)}`;
+    const res = await fetch(url);
     if (!res.ok) throw new Error(`Không tìm thấy DOI trên CrossRef (HTTP ${res.status})`);
     const json = await res.json();
     return json.message;
   }
 
-  // Cập nhật thanh điều hướng (hiển thị tên người dùng + Đăng Xuất nếu đã đăng nhập)
+  // Cập nhật Navbar hiển thị tài khoản đang đăng nhập
   function renderAuthNavbar() {
     const nav = document.querySelector(".site-nav");
     if (!nav) return;
@@ -226,10 +239,11 @@
       if (loginLink) loginLink.style.display = "none";
       if (registerLink) registerLink.style.display = "none";
 
+      const displayName = user.name || user.username || user.email;
       const wrap = document.createElement("span");
       wrap.className = "nav-user-wrap";
       wrap.innerHTML = `
-        <a href="./publish.html" class="nav-user-name" title="Quản lý bài viết của tôi">${escapeHtml(user.name)}</a>
+        <a href="./publish.html" class="nav-user-name" title="Quản lý bài viết">${escapeHtml(displayName)}</a>
         <button type="button" class="nav-logout-btn">Đăng Xuất</button>
       `;
       wrap.querySelector(".nav-logout-btn").addEventListener("click", () => {
@@ -243,7 +257,7 @@
     }
   }
 
-  // Khởi tạo Chatbot AI hỗ trợ tra cứu học thuật (tìm trong kho bài + gọi CrossRef API)
+  // Chatbot AI hỗ trợ tra cứu học thuật
   function initAcademicChatbot() {
     if (document.getElementById("ai-chat-fab")) return;
 
@@ -251,7 +265,7 @@
     fab.type = "button";
     fab.id = "ai-chat-fab";
     fab.className = "ai-chat-fab";
-    fab.textContent = "Trợ lý Học thuật";
+    fab.textContent = "Trợ lý AI";
 
     const panel = document.createElement("aside");
     panel.id = "ai-chat-panel";
@@ -259,16 +273,16 @@
     panel.setAttribute("aria-label", "Chatbot AI hỗ trợ tra cứu học thuật");
     panel.innerHTML = `
       <div class="ai-chat-head">
-        <span>Trợ Lý Tra Cứu V-Scholar</span>
+        <span>Trợ Lý Học Thuật V-Scholar</span>
         <button type="button" class="ai-chat-close" aria-label="Đóng">×</button>
       </div>
       <div class="ai-chat-messages" id="ai-chat-messages">
         <div class="ai-msg bot">
-          Xin chào! Hãy nhập <strong>từ khóa, mã DOI, tên tác giả</strong> hoặc tên lĩnh vực (VD: <em>CRISPR, graphene, 10.1016</em>) để mình tìm bài báo phù hợp cho bạn.
+          Chào bạn! Nhập <strong>tên bài, tác giả hoặc mã DOI</strong> (VD: <em>CRISPR, graphene, 10.1016</em>) để mình tìm nhanh giúp bạn.
         </div>
       </div>
       <form class="ai-chat-form" id="ai-chat-form">
-        <input type="text" id="ai-chat-input" class="form-control form-control-sm" placeholder="Nhập câu hỏi hoặc từ khóa..." required />
+        <input type="text" id="ai-chat-input" class="form-control form-control-sm" placeholder="Nhập từ khóa..." required />
         <button type="submit" class="btn-read btn-sm">Gửi</button>
       </form>
     `;
@@ -304,7 +318,6 @@
       appendMessage(escapeHtml(q), "user");
 
       const qLower = q.toLowerCase();
-      // Kiểm tra trong danh sách bài báo nội bộ trước
       const localMatches = getAllLocalArticles().filter((a) =>
         `${a.title} ${a.author} ${a.doi} ${a.keywords || ""} ${a.abstract}`.toLowerCase().includes(qLower)
       );
@@ -314,35 +327,34 @@
           .slice(0, 3)
           .map(
             (a) =>
-              `<div class="mt-1">• <a href="./article.html?id=${encodeURIComponent(a.id)}"><strong>${escapeHtml(a.title)}</strong></a> <small>(${escapeHtml(a.doi)})</small></div>`
+              `<div class="mt-1">• <a href="./article.html?id=${encodeURIComponent(a.id)}"><strong>${escapeHtml(a.title)}</strong></a></div>`
           )
           .join("");
-        appendMessage(`Mình tìm thấy <strong>${localMatches.length}</strong> bài báo trên V-Scholar:${links}`, "bot");
+        appendMessage(`Tìm thấy <strong>${localMatches.length}</strong> bài trên V-Scholar:${links}`, "bot");
         return;
       }
 
-      // Nếu không có ở kho nội bộ, gợi ý tra cứu nhanh qua CrossRef API
-      appendMessage(`Đang tra cứu thêm trên CrossRef API cho "<em>${escapeHtml(q)}</em>"…`, "bot");
+      appendMessage(`Đang tìm trên CrossRef API cho "<em>${escapeHtml(q)}</em>"…`, "bot");
       try {
-        const items = await searchCrossRef({ query: q, rows: 3, sort: "relevance" });
+        const { items } = await searchCrossRef({ query: q, rows: 3 });
         if (items.length === 0) {
-          appendMessage("Chưa tìm thấy bài phù hợp. Bạn thử dùng từ khóa tiếng Anh chuyên ngành xem sao nhé!", "bot");
+          appendMessage("Chưa có kết quả phù hợp. Bạn thử từ khóa tiếng Anh chuyên ngành nhé!", "bot");
           return;
         }
         const apiLinks = items
+          .slice(0, 3)
           .map((it) => {
             const title = Array.isArray(it.title) ? it.title[0] : it.title || "Untitled";
             return `<div class="mt-1">• <a href="./article.html?doi=${encodeURIComponent(it.DOI)}"><strong>${escapeHtml(title)}</strong></a></div>`;
           })
           .join("");
-        appendMessage(`Kết quả quốc tế từ CrossRef API:${apiLinks}`, "bot");
+        appendMessage(`Gợi ý từ CrossRef API:${apiLinks}`, "bot");
       } catch {
-        appendMessage("Không kết nối được CrossRef API lúc này. Bạn có thể vào trang Khám phá thư viện để lọc bài nội bộ.", "bot");
+        appendMessage("Không thể kết nối CrossRef API lúc này.", "bot");
       }
     });
   }
 
-  // Xuất các hàm dùng chung ra đối tượng toàn cục VScholar
   window.VScholar = {
     STORAGE_KEYS,
     escapeHtml,

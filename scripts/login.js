@@ -1,6 +1,6 @@
 /* ==========================================================================
    LOGIN MODULE (scripts/login.js)
-   Xử lý đăng nhập tài khoản qua LocalStorage (vscholar_users & vscholar_current_user)
+   Xử lý đăng nhập tài khoản bằng localStorage (users & currentUser)
    ========================================================================== */
 
 (() => {
@@ -17,12 +17,12 @@
         ? redirectParam
         : "./index.html";
 
-    // Nếu đã đăng nhập sẵn -> hiển thị thông báo ngắn gọn
+    // Nếu đã đăng nhập sẵn -> hiển thị trạng thái tài khoản
     const activeUser = getCurrentUser();
     if (activeUser && form) {
       form.innerHTML = `
         <div class="alert alert-info py-2 small">
-          Bạn đang đăng nhập với tên <strong>${escapeHtml(activeUser.name)}</strong>.
+          Bạn đang đăng nhập với tài khoản <strong>${escapeHtml(activeUser.name || activeUser.username)}</strong>.
         </div>
         <a href="${escapeHtml(safeRedirect)}" class="btn-submit d-block text-center text-white">Tiếp tục</a>
       `;
@@ -31,16 +31,25 @@
 
     form?.addEventListener("submit", (e) => {
       e.preventDefault();
-      const email = document.getElementById("login-email").value.trim().toLowerCase();
+      const identifier = document.getElementById("login-email").value.trim().toLowerCase();
       const password = document.getElementById("login-password").value;
 
-      const user = getUsers().find((u) => u.email === email && u.password === password);
+      const user = getUsers().find(
+        (u) =>
+          (u.email?.toLowerCase() === identifier || u.username?.toLowerCase() === identifier) &&
+          u.password === password
+      );
+
       if (!user) {
-        feedback.innerHTML = `<div class="alert alert-danger py-2 small">Email hoặc mật khẩu chưa đúng.</div>`;
+        feedback.innerHTML = `<div class="alert alert-danger py-2 small">Tên đăng nhập/Email hoặc mật khẩu chưa đúng.</div>`;
         return;
       }
 
-      setCurrentUser({ name: user.name, email: user.email });
+      setCurrentUser({
+        username: user.username || user.email,
+        name: user.name,
+        email: user.email
+      });
       window.location.href = safeRedirect;
     });
   });

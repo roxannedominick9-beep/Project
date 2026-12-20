@@ -1,6 +1,8 @@
 /* ==========================================================================
    PUBLISH MODULE (scripts/publish.js)
-   CRUD Thêm / Xem / Sửa / Xóa bài nghiên cứu mới vào LocalStorage (vscholar_posts)
+   - Kiểm tra đăng nhập (currentUser)
+   - CRUD bài báo của người dùng vào localStorage (vscholar_posts):
+     [{ id, doi, title, author, field, year, abstract, content, createdBy }]
    ========================================================================== */
 
 (() => {
@@ -15,6 +17,24 @@
       getCurrentUser
     } = window.VScholar;
 
+    const currentUser = getCurrentUser();
+    const mainContainer = document.getElementById("main-content");
+
+    // Kiểm tra đăng nhập trước khi cho phép đăng bài
+    if (!currentUser) {
+      if (mainContainer) {
+        mainContainer.innerHTML = `
+          <section class="article-sheet text-center py-5">
+            <h1>Yêu Cầu Đăng Nhập</h1>
+            <p class="text-muted mb-3">Bạn cần đăng nhập để đăng tải và quản lý bài nghiên cứu của bản thân.</p>
+            <a href="./login.html?redirect=./publish.html" class="btn-read">Đăng Nhập Ngay</a>
+          </section>
+        `;
+      }
+      return;
+    }
+
+    const username = currentUser.username || currentUser.email;
     const form = document.getElementById("publish-form");
     const editIdInput = document.getElementById("publish-edit-id");
     const fieldSelect = document.getElementById("publish-field");
@@ -29,30 +49,27 @@
     const feedbackEl = document.getElementById("publish-feedback");
     const listEl = document.getElementById("publish-my-list");
 
-    // Đổ 7 lĩnh vực vào select
     if (fieldSelect) {
       fieldSelect.innerHTML = window.VSCHOLAR_FIELDS.map(
         (f) => `<option value="${escapeHtml(f.id)}">${escapeHtml(f.name)}</option>`
       ).join("");
     }
 
-    // Gợi ý tên tác giả nếu đã đăng nhập
-    const currentUser = getCurrentUser();
-    if (currentUser && authorInput && !authorInput.value) {
-      authorInput.value = currentUser.name;
+    if (authorInput && !authorInput.value) {
+      authorInput.value = currentUser.name || username;
     }
 
-    // Render danh sách bài đã đăng từ LocalStorage
+    // Hiển thị danh sách bài đã đăng của chính user đang đăng nhập (createdBy)
     function renderMyPosts() {
-      const posts = getUserPosts();
+      const myPosts = getUserPosts().filter((p) => !p.createdBy || p.createdBy === username);
       if (!listEl) return;
 
-      if (posts.length === 0) {
-        listEl.innerHTML = `<div class="empty-state">Bạn chưa đăng bài viết nào. Hãy điền biểu mẫu phía trên để đăng bài đầu tiên!</div>`;
+      if (myPosts.length === 0) {
+        listEl.innerHTML = `<div class="empty-state">Bạn chưa đăng bài viết nào. Hãy điền biểu mẫu phía trên để đăng bài mới!</div>`;
         return;
       }
 
-      listEl.innerHTML = posts
+      listEl.innerHTML = myPosts
         .map((p) => {
           const fieldInfo = getFieldById(p.field);
           return `
@@ -64,7 +81,7 @@
               <h3 class="paper-title">
                 <a href="./article.html?id=${encodeURIComponent(p.id)}">${escapeHtml(p.title)}</a>
               </h3>
-              <div class="paper-authors">${escapeHtml(p.author)} · ${escapeHtml(p.year)}</div>
+              <div class="paper-authors">${escapeHtml(p.author)} · Năm ${escapeHtml(p.year)}</div>
               <div class="paper-actions">
                 <div class="d-flex gap-2 flex-wrap">
                   <a href="./article.html?id=${encodeURIComponent(p.id)}" class="btn-read">Xem Bài</a>
@@ -77,7 +94,6 @@
         })
         .join("");
 
-      // Sửa bài viết (nạp lại lên form)
       listEl.querySelectorAll(".btn-edit-post").forEach((btn) => {
         btn.addEventListener("click", () => {
           const target = getUserPosts().find((p) => p.id === btn.dataset.id);
@@ -88,7 +104,7 @@
           authorInput.value = target.author;
           doiInput.value = target.doi;
           abstractInput.value = target.abstract;
-          contentInput.value = (target.content || []).join("\n\n");
+          contentInput.value = Array.isArray(target.content) ? target.content.join("\n\n") : String(target.content || "");
           refsInput.value = (target.references || []).join("\n");
           submitBtn.textContent = "Cập Nhật Bài Viết";
           cancelEditBtn.classList.remove("d-none");
@@ -96,7 +112,6 @@
         });
       });
 
-      // Xóa bài viết khỏi LocalStorage
       listEl.querySelectorAll(".btn-delete-post").forEach((btn) => {
         btn.addEventListener("click", () => {
           const next = getUserPosts().filter((p) => p.id !== btn.dataset.id);
@@ -111,7 +126,7 @@
       editIdInput.value = "";
       submitBtn.textContent = "Đăng Bài Nghiên Cứu";
       cancelEditBtn.classList.add("d-none");
-      if (currentUser && authorInput) authorInput.value = currentUser.name;
+      if (authorInput) authorInput.value = currentUser.name || username;
     }
 
     cancelEditBtn?.addEventListener("click", resetFormMode);
@@ -131,26 +146,24 @@
 
       const payload = {
         id: editId || `post-${Date.now()}`,
-        isUserPost: true,
-        field: fieldSelect.value,
+        doi: doiInput.value.trim() || `10.1016/vjssr.2026.${Math.floor(100 + Math.random() * 899)}`,
         title: titleInput.value.trim(),
         author: authorInput.value.trim(),
-        doi: doiInput.value.trim() || `10.1016/vjssr.2026.${Math.floor(100 + Math.random() * 899)}`,
+        field: fieldSelect.value,
         year: new Date().getFullYear(),
-        readTime: "5 phút đọc",
-        citations: 0,
         abstract: abstractInput.value.trim(),
         content: paragraphs.length ? paragraphs : [abstractInput.value.trim()],
-        references: refs
+        references: refs,
+        createdBy: username
       };
 
       if (editId) {
         const idx = posts.findIndex((p) => p.id === editId);
         if (idx >= 0) posts[idx] = payload;
-        feedbackEl.innerHTML = `<div class="alert alert-success py-2">Đã cập nhật bài viết thành công!</div>`;
+        feedbackEl.innerHTML = `<div class="alert alert-success py-2 small">Đã cập nhật bài viết thành công!</div>`;
       } else {
         posts.unshift(payload);
-        feedbackEl.innerHTML = `<div class="alert alert-success py-2">Đã đăng bài viết vào LocalStorage! Xem ngay tại <a href="./explore.html">Thư viện</a>.</div>`;
+        feedbackEl.innerHTML = `<div class="alert alert-success py-2 small">Đăng bài thành công! <a href="./article.html?id=${encodeURIComponent(payload.id)}"><strong>Xem bài vừa đăng →</strong></a></div>`;
       }
 
       saveUserPosts(posts);

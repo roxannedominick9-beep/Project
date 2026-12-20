@@ -1,8 +1,8 @@
 /* ==========================================================================
    EXPLORE MODULE (scripts/explore.js)
    - Gộp articles-data.js + bài tự đăng (vscholar_posts)
-   - Tìm/lọc theo tiêu đề, tác giả, DOI, 7 lĩnh vực & bài yêu thích
-   - Tích hợp tra cứu bài quốc tế qua CrossRef Public API
+   - Tìm/lọc theo tiêu đề, tác giả, mã DOI, 7 lĩnh vực & bài yêu thích
+   - Tự động tải nhiều bài báo từ kho trực tuyến CrossRef API + nút Tải thêm
    ========================================================================== */
 
 (() => {
@@ -22,8 +22,12 @@
     const state = {
       q: params.get("q") || "",
       field: params.get("field") || "",
-      onlyFav: params.get("fav") === "1"
+      onlyFav: params.get("fav") === "1",
+      apiOffset: 0,
+      apiItems: []
     };
+
+    const PAGE_SIZE = 12;
 
     const searchForm = document.getElementById("explore-search-form");
     const searchInput = document.getElementById("explore-search-input");
@@ -36,8 +40,9 @@
     const apiBtn = document.getElementById("explore-crossref-btn");
     const apiStatusEl = document.getElementById("explore-api-status");
     const apiListEl = document.getElementById("explore-api-list");
+    const loadMoreBtn = document.getElementById("explore-load-more-btn");
 
-    // Đổ 7 lĩnh vực vào dropdown lọc
+    // Đổ 7 lĩnh vực vào thẻ <select>
     if (fieldSelect) {
       fieldSelect.innerHTML =
         `<option value="">Tất cả 7 lĩnh vực</option>` +
@@ -49,7 +54,6 @@
     if (searchInput) searchInput.value = state.q;
     if (favToggleBtn && state.onlyFav) favToggleBtn.classList.add("is-favorited");
 
-    // Đồng bộ tham số lên URL
     function syncUrl() {
       const next = new URLSearchParams();
       if (state.q.trim()) next.set("q", state.q.trim());
@@ -59,7 +63,7 @@
       window.history.replaceState(null, "", qs ? `./explore.html?${qs}` : "./explore.html");
     }
 
-    // Lọc danh sách bài viết nội bộ (articles-data.js + vscholar_posts)
+    // Lọc danh sách bài báo nội bộ (articles-data.js + vscholar_posts)
     function renderLocalResults() {
       syncUrl();
       const qLower = state.q.trim().toLowerCase();
@@ -78,7 +82,7 @@
       if (localCountEl) localCountEl.textContent = `${filtered.length} bài viết`;
 
       if (filtered.length === 0) {
-        localListEl.innerHTML = `<div class="empty-state">Không tìm thấy bài viết nào khớp với bộ lọc hiện tại.</div>`;
+        localListEl.innerHTML = `<div class="empty-state">Không tìm thấy bài viết nội bộ khớp với bộ lọc hiện tại.</div>`;
         return;
       }
 
@@ -90,7 +94,7 @@
             <article class="paper-card">
               <div class="paper-meta">
                 <span class="tag-category">${escapeHtml(fieldInfo ? fieldInfo.name : a.field)}</span>
-                ${a.isUserPost ? `<span class="tag-peer">Bài tự đăng</span>` : ""}
+                ${a.createdBy ? `<span class="tag-peer">Bài tự đăng</span>` : ""}
                 <span class="doi-text">DOI: ${escapeHtml(a.doi)}</span>
               </div>
               <h3 class="paper-title">
@@ -105,14 +109,13 @@
                     ${faved ? "★ Đã lưu" : "☆ Yêu thích"}
                   </button>
                 </div>
-                <span class="paper-stats">${escapeHtml(a.year)} · ${escapeHtml(a.readTime || "6 phút đọc")}</span>
+                <span class="paper-stats">${escapeHtml(a.year)}</span>
               </div>
             </article>
           `;
         })
         .join("");
 
-      // Gắn sự kiện lưu yêu thích ngay trên thẻ
       localListEl.querySelectorAll(".btn-fav-toggle").forEach((btn) => {
         btn.addEventListener("click", () => {
           toggleFavorite(btn.dataset.favId);
@@ -121,52 +124,106 @@
       });
     }
 
-    // Tra cứu bài quốc tế từ CrossRef Public API
-    async function loadCrossrefPapers() {
-      const fieldInfo = state.field ? getFieldById(state.field) : null;
-      const query = state.q.trim() || (fieldInfo ? fieldInfo.crossrefQuery : "science education technology");
-
-      apiStatusEl.textContent = `Đang tìm trên CrossRef API với từ khóa "${query}"…`;
-      apiListEl.innerHTML = "";
-
-      try {
-        const items = await searchCrossRef({ query, rows: 5 });
-        if (items.length === 0) {
-          apiStatusEl.textContent = "Không có kết quả trên CrossRef API.";
-          return;
-        }
-        apiStatusEl.textContent = `Tìm thấy ${items.length} bài báo quốc tế từ CrossRef API:`;
-        apiListEl.innerHTML = items
-          .map((it) => {
-            const title = Array.isArray(it.title) ? it.title[0] : it.title || "Untitled";
-            const journal = Array.isArray(it["container-title"]) ? it["container-title"][0] : "CrossRef Journal";
-            const authors = (it.author || [])
+    // Render danh sách bài báo quốc tế lấy từ CrossRef API
+    function renderApiList() {
+      apiListEl.innerHTML = state.apiItems
+        .map((it) => {
+          const title = Array.isArray(it.title) ? it.title[0] : it.title || "Untitled";
+          const journal = Array.isArray(it["container-title"]) ? it["container-title"][0] : "CrossRef Journal";
+          const authors =
+            (it.author || [])
               .slice(0, 3)
               .map((au) => [au.given, au.family].filter(Boolean).join(" "))
               .join(", ") || "Unknown Author";
-            const year = it.published?.["date-parts"]?.[0]?.[0] || it.created?.["date-parts"]?.[0]?.[0] || "N/A";
-            return `
-              <article class="paper-card">
-                <div class="paper-meta">
-                  <span class="tag-category">${escapeHtml(journal)}</span>
-                  <span class="tag-peer">CrossRef API</span>
-                  <span class="doi-text">${escapeHtml(it.DOI)}</span>
-                </div>
-                <h3 class="paper-title">
-                  <a href="./article.html?doi=${encodeURIComponent(it.DOI)}">${escapeHtml(title)}</a>
-                </h3>
-                <div class="paper-authors">${escapeHtml(authors)}</div>
-                <div class="paper-actions">
+          const year = it.published?.["date-parts"]?.[0]?.[0] || it.created?.["date-parts"]?.[0]?.[0] || "N/A";
+          const abstractClean = (it.abstract || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+          const doiLink = `https://doi.org/${it.DOI}`;
+          const favKey = `doi_${it.DOI}`;
+          const faved = isFavorite(favKey);
+
+          return `
+            <article class="paper-card">
+              <div class="paper-meta">
+                <span class="tag-category">${escapeHtml(journal)}</span>
+                <span class="tag-peer">CrossRef API</span>
+                <span class="doi-text">${escapeHtml(it.DOI)}</span>
+              </div>
+              <h3 class="paper-title">
+                <a href="./article.html?doi=${encodeURIComponent(it.DOI)}">${escapeHtml(title)}</a>
+              </h3>
+              <div class="paper-authors">${escapeHtml(authors)} · Năm ${escapeHtml(year)}</div>
+              ${abstractClean ? `<p class="paper-abstract">${escapeHtml(abstractClean)}</p>` : ""}
+              <div class="paper-actions">
+                <div class="d-flex gap-2 flex-wrap">
                   <a href="./article.html?doi=${encodeURIComponent(it.DOI)}" class="btn-read">Xem Chi Tiết</a>
-                  <span class="paper-stats">${escapeHtml(year)} · ${escapeHtml(it["is-referenced-by-count"] ?? 0)} trích dẫn</span>
+                  <a href="${escapeHtml(doiLink)}" target="_blank" rel="noopener noreferrer" class="btn-cite">Link DOI ↗</a>
+                  <button type="button" class="btn-cite btn-api-fav ${faved ? "is-favorited" : ""}" data-fav-id="${escapeHtml(favKey)}">
+                    ${faved ? "★ Đã lưu" : "☆ Yêu thích"}
+                  </button>
                 </div>
-              </article>
-            `;
-          })
-          .join("");
+                <span class="paper-stats">${escapeHtml(it["is-referenced-by-count"] ?? 0)} trích dẫn</span>
+              </div>
+            </article>
+          `;
+        })
+        .join("");
+
+      apiListEl.querySelectorAll(".btn-api-fav").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          toggleFavorite(btn.dataset.favId);
+          renderApiList();
+        });
+      });
+    }
+
+    // Tải bài báo từ kho trực tuyến CrossRef API (hỗ trợ tải mới hoặc tải thêm)
+    async function loadCrossrefPapers({ append = false } = {}) {
+      const fieldInfo = state.field ? getFieldById(state.field) : null;
+      const query = state.q.trim() || (fieldInfo ? fieldInfo.crossrefQuery : "science technology medicine AI");
+
+      if (!append) {
+        state.apiOffset = 0;
+        state.apiItems = [];
+        apiListEl.innerHTML = "";
+        apiStatusEl.textContent = `Đang tải bài báo từ CrossRef API cho "${query}"…`;
+      } else if (loadMoreBtn) {
+        loadMoreBtn.disabled = true;
+        loadMoreBtn.textContent = "Đang tải thêm…";
+      }
+
+      try {
+        const { items, total } = await searchCrossRef({
+          query,
+          rows: PAGE_SIZE,
+          offset: state.apiOffset
+        });
+
+        if (items.length === 0 && !append) {
+          apiStatusEl.textContent = "Không tìm thấy bài báo nào trên CrossRef API.";
+          loadMoreBtn?.classList.add("d-none");
+          return;
+        }
+
+        state.apiItems = append ? [...state.apiItems, ...items] : items;
+        state.apiOffset += items.length;
+        renderApiList();
+
+        apiStatusEl.textContent = `Đang hiển thị ${state.apiItems.length} / ${total.toLocaleString("vi-VN")} bài báo từ CrossRef API.`;
+
+        if (loadMoreBtn) {
+          loadMoreBtn.disabled = false;
+          loadMoreBtn.textContent = `+ Tải thêm ${PAGE_SIZE} bài báo`;
+          loadMoreBtn.classList.toggle("d-none", items.length < PAGE_SIZE);
+        }
       } catch (err) {
         apiStatusEl.textContent = "";
-        apiListEl.innerHTML = `<div class="error-state">${escapeHtml(err.message)}</div>`;
+        if (!append) {
+          apiListEl.innerHTML = `<div class="error-state">${escapeHtml(err.message)}</div>`;
+        }
+        if (loadMoreBtn) {
+          loadMoreBtn.disabled = false;
+          loadMoreBtn.textContent = `+ Tải thêm ${PAGE_SIZE} bài báo`;
+        }
       }
     }
 
@@ -175,11 +232,13 @@
       state.q = searchInput?.value || "";
       state.field = fieldSelect?.value || "";
       renderLocalResults();
+      loadCrossrefPapers({ append: false });
     });
 
     fieldSelect?.addEventListener("change", () => {
       state.field = fieldSelect.value;
       renderLocalResults();
+      loadCrossrefPapers({ append: false });
     });
 
     favToggleBtn?.addEventListener("click", () => {
@@ -196,10 +255,14 @@
       if (fieldSelect) fieldSelect.value = "";
       favToggleBtn?.classList.remove("is-favorited");
       renderLocalResults();
+      loadCrossrefPapers({ append: false });
     });
 
-    apiBtn?.addEventListener("click", loadCrossrefPapers);
+    apiBtn?.addEventListener("click", () => loadCrossrefPapers({ append: false }));
+    loadMoreBtn?.addEventListener("click", () => loadCrossrefPapers({ append: true }));
 
+    // Tự động hiển thị cả bài nội bộ và 12 bài từ kho trực tuyến CrossRef ngay khi mở trang
     renderLocalResults();
+    loadCrossrefPapers({ append: false });
   });
 })();

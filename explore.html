@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Khám Phá Thư Viện | V-Scholar</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="./styles/main.css" />
+  </head>
+
+  <body>
+    <a href="#main-content" class="skip-link">Chuyển đến nội dung chính</a>
+
+    <!-- HEADER -->
+    <header class="site-header">
+      <div class="header-inner">
+        <a href="./index.html" class="site-logo">
+          <div class="logo-badge">Ψ</div>
+          <div class="logo-text">
+            <span class="logo-name">V-SCHOLAR</span>
+            <span>Tạp chí Khoa học Đa ngành</span>
+          </div>
+        </a>
+        <nav class="site-nav" aria-label="Điều hướng chính">
+          <a href="./index.html">Trang Chủ</a>
+          <a href="./explore.html" class="active">Khám Phá</a>
+          <a href="./publish.html">Đăng Bài</a>
+          <a href="./login.html">Đăng Nhập</a>
+          <a href="./register.html">Đăng Ký</a>
+        </nav>
+      </div>
+    </header>
+
+    <!-- MAIN -->
+    <main id="main-content" class="container py-4">
+      <!-- THANH TÌM KIẾM & LỌC -->
+      <section class="intro-banner">
+        <h1>Thư Viện Nghiên Cứu</h1>
+        <p>Lọc theo tiêu đề, tác giả, mã DOI, 7 lĩnh vực hoặc tra cứu thêm tài liệu quốc tế qua CrossRef API.</p>
+        <form id="explore-search-form" class="row g-2 align-items-center">
+          <div class="col-12 col-md-5">
+            <input
+              type="search"
+              id="explore-search-input"
+              class="form-control"
+              placeholder="Tên bài báo, tác giả hoặc mã DOI..."
+              aria-label="Tìm kiếm"
+            />
+          </div>
+          <div class="col-12 col-md-3">
+            <select id="explore-field-select" class="form-select" aria-label="Chọn lĩnh vực"></select>
+          </div>
+          <div class="col-auto">
+            <button type="submit" class="btn-read">Lọc</button>
+          </div>
+          <div class="col-auto">
+            <button type="button" id="explore-fav-btn" class="btn-cite">★ Yêu thích</button>
+          </div>
+          <div class="col-auto">
+            <button type="button" id="explore-reset-btn" class="btn-cite">Đặt lại</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- DANH SÁCH BÀI VIẾT NỘI BỘ -->
+      <section class="mb-5">
+        <div class="section-header">
+          <h2 class="section-title">Bài Viết Trên V-Scholar</h2>
+          <span id="local-count-badge" class="section-link"></span>
+        </div>
+        <div id="explore-local-list" class="paper-list"></div>
+      </section>
+
+      <!-- TRA CỨU CROSSREF API -->
+      <section class="mb-4">
+        <div class="section-header">
+          <h2 class="section-title">Tài Liệu Quốc Tế (CrossRef API)</h2>
+          <button type="button" id="explore-crossref-btn" class="btn-read">Tải Từ CrossRef</button>
+        </div>
+        <div id="explore-api-status" class="api-status-text">Nhấn "Tải Từ CrossRef" để tìm thêm bài báo quốc tế theo từ khóa hiện tại.</div>
+        <div id="explore-api-list" class="paper-list"></div>
+      </section>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="site-footer">
+      <div class="container">
+        <p class="mb-1"><strong>V-Scholar Academic Publishing</strong> · ISSN: 2815-5947</p>
+        <p class="mb-0">Bootstrap 5 · Vanilla JS · CrossRef API · LocalStorage</p>
+      </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="./scripts/articles-data.js"></script>
+    <script src="./scripts/config.js"></script>
+    <script src="./scripts/explore.js"></script>
+  </body>
+</html>

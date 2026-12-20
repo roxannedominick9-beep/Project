@@ -3,46 +3,36 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Chi Tiết Bài Báo Khoa Học | V-Scholar</title>
-    <meta
-      name="description"
-      content="Xem toàn văn bài báo khoa học lưu trữ động trong localStorage hoặc tra cứu theo DOI từ CrossRef Public API."
-    />
-    <!-- Bootstrap 5.3 CSS CDN -->
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-      rel="stylesheet"
-    />
-    <link rel="stylesheet" href="./style.css" />
+    <title>Toàn Văn Bài Báo | V-Scholar</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="./styles/main.css" />
   </head>
 
-  <body data-page="article">
+  <body>
     <a href="#main-content" class="skip-link">Chuyển đến nội dung chính</a>
 
-    <!-- HEADER & THANH ĐIỀU HƯỚNG -->
+    <!-- HEADER -->
     <header class="site-header">
       <div class="header-inner">
         <a href="./index.html" class="site-logo">
           <div class="logo-badge">Ψ</div>
           <div class="logo-text">
-            <span class="logo-name">TẠP CHÍ NGHIÊN CỨU KHOA HỌC</span>
-            <span>V-SCHOLAR ACADEMIC PUBLISHING</span>
+            <span class="logo-name">V-SCHOLAR</span>
+            <span>Tạp chí Khoa học Đa ngành</span>
           </div>
         </a>
         <nav class="site-nav" aria-label="Điều hướng chính">
           <a href="./index.html">Trang Chủ</a>
-          <a href="./library.html" class="active">Thư Viện Nghiên Cứu</a>
-          <a href="./library.html?disc=vat-ly">Vật Lý</a>
-          <a href="./library.html?disc=y-sinh">Y Sinh</a>
-          <a href="./library.html?disc=ai-cntt">AI &amp; CNTT</a>
-          <a href="./library.html?disc=vat-lieu">Vật Liệu</a>
+          <a href="./explore.html" class="active">Khám Phá</a>
+          <a href="./publish.html">Đăng Bài</a>
           <a href="./login.html">Đăng Nhập</a>
+          <a href="./register.html">Đăng Ký</a>
         </nav>
       </div>
     </header>
 
-    <!-- NỘI DUNG CHI TIẾT BÀI BÁO & BÌNH LUẬN ĐỘC LẬP -->
-    <main id="main-content" class="container-narrow py-4">
+    <!-- MAIN -->
+    <main id="main-content" class="container-narrow">
       <article id="article-sheet" class="article-sheet"></article>
       <div id="article-comments-host"></div>
     </main>
@@ -50,13 +40,14 @@
     <!-- FOOTER -->
     <footer class="site-footer">
       <div class="container">
-        <p><strong>Tạp chí Nghiên cứu Khoa học Quốc gia (V-Scholar)</strong> | ISSN: 2815-5947</p>
-        <p>Bootstrap 5 &amp; Vanilla ES6+ &nbsp;·&nbsp; Dữ liệu mở CrossRef Public API &amp; localStorage</p>
+        <p class="mb-1"><strong>V-Scholar Academic Publishing</strong> · ISSN: 2815-5947</p>
+        <p class="mb-0">Bootstrap 5 · Vanilla JS · CrossRef API · LocalStorage</p>
       </div>
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="./papers-data.js"></script>
-    <script src="./app.js"></script>
+    <script src="./scripts/articles-data.js"></script>
+    <script src="./scripts/config.js"></script>
+    <script src="./scripts/article.js"></script>
   </body>
 </html>

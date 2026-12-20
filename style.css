@@ -8,49 +8,52 @@
 
 :root {
   /* ─── Bảng màu chính: Xanh học thuật & Be vàng giấy ─── */
-  --primary-navy:   #1B365D;
-  --primary-dark:   #0E223D;
-  --primary-light:  #2D5B99;
-  --primary-hover:  #3B6FBA;
+  --primary-navy: #1B365D;
+  --primary-dark: #0E223D;
+  --primary-light: #2D5B99;
+  --primary-hover: #3B6FBA;
 
-  --bg-paper:       #FAF8F5;
-  --bg-card:        #FFFFFF;
-  --bg-warm:        #F6F1E9;
-  --bg-warm-hover:  #F0E8DC;
+  --bg-paper: #FAF8F5;
+  --bg-card: #FFFFFF;
+  --bg-warm: #F6F1E9;
+  --bg-warm-hover: #F0E8DC;
 
-  --accent-gold:        #9E763B;
-  --accent-gold-light:  #FBF4E6;
-  --accent-gold-rule:   #D4A851;
+  --accent-gold: #9E763B;
+  --accent-gold-light: #FBF4E6;
+  --accent-gold-rule: #D4A851;
 
-  --text-main:   #1C2A3A;
-  --text-body:   #334155;
-  --text-muted:  #5E738B;
-  --text-light:  #8FA3B8;
+  --text-main: #1C2A3A;
+  --text-body: #334155;
+  --text-muted: #5E738B;
+  --text-light: #8FA3B8;
 
-  --border-card:   #DDD5C8;
+  --border-card: #DDD5C8;
   --border-subtle: #EDE5D8;
-  --border-rule:   #E5DDD2;
-  --border-color:  #E5DDD2; /* alias cho --border-rule để dùng thống nhất */
+  --border-rule: #E5DDD2;
+  --border-color: #E5DDD2;
+  /* alias cho --border-rule để dùng thống nhất */
 
   --font-serif: 'Lora', 'Merriweather', Georgia, serif;
-  --font-sans:  'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono:  'JetBrains Mono', Consolas, monospace;
+  --font-sans: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', Consolas, monospace;
 
-  --radius:     6px;
-  --radius-sm:  4px;
-  --max-w:      1100px;
-  --max-read:   820px;
+  --radius: 6px;
+  --radius-sm: 4px;
+  --max-w: 1100px;
+  --max-read: 820px;
 
   /* Spacing scale */
-  --space-xs:  6px;
-  --space-sm:  12px;
-  --space-md:  20px;
-  --space-lg:  32px;
-  --space-xl:  48px;
+  --space-xs: 6px;
+  --space-sm: 12px;
+  --space-md: 20px;
+  --space-lg: 32px;
+  --space-xl: 48px;
 }
 
 /* ─── Base Reset ─── */
-*, *::before, *::after {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
@@ -71,7 +74,9 @@ a {
   transition: color 0.15s ease;
 }
 
-a:hover { color: var(--accent-gold); }
+a:hover {
+  color: var(--accent-gold);
+}
 
 /* ─── Skip to main content (Accessibility WCAG 2.1) ─── */
 .skip-link {
@@ -176,12 +181,12 @@ a:hover { color: var(--accent-gold); }
 
 .site-nav a:hover {
   color: #FFFFFF;
-  background: rgba(255,255,255,0.10);
+  background: rgba(255, 255, 255, 0.10);
 }
 
 .site-nav a.active {
   color: #FFFFFF;
-  background: rgba(255,255,255,0.16);
+  background: rgba(255, 255, 255, 0.16);
   font-weight: 600;
 }
 
@@ -225,7 +230,9 @@ a:hover { color: var(--accent-gold); }
   white-space: nowrap;
 }
 
-.section-link:hover { color: var(--primary-navy); }
+.section-link:hover {
+  color: var(--primary-navy);
+}
 
 /* ─── Banner Giới Thiệu ─── */
 .intro-banner {
@@ -274,7 +281,8 @@ a:hover { color: var(--accent-gold); }
 .discipline-card {
   background: var(--bg-card);
   border: 1px solid var(--border-card);
-  border-left: 3px solid var(--primary-navy);   /* ← 1 màu duy nhất */
+  border-left: 3px solid var(--primary-navy);
+  /* ← 1 màu duy nhất */
   border-radius: var(--radius);
   padding: 20px 18px;
   display: flex;
@@ -422,8 +430,13 @@ a:hover { color: var(--accent-gold); }
   margin-bottom: 8px;
 }
 
-.paper-title a { color: inherit; }
-.paper-title a:hover { color: var(--primary-light); }
+.paper-title a {
+  color: inherit;
+}
+
+.paper-title a:hover {
+  color: var(--primary-light);
+}
 
 /* Authors */
 .paper-authors {
@@ -469,7 +482,10 @@ a:hover { color: var(--accent-gold); }
   transition: background 0.15s;
 }
 
-.btn-read:hover { background: var(--primary-light); color: #FFFFFF !important; }
+.btn-read:hover {
+  background: var(--primary-light);
+  color: #FFFFFF !important;
+}
 
 .btn-cite {
   display: inline-block;
@@ -718,7 +734,9 @@ a:hover { color: var(--accent-gold); }
   line-height: 1.55;
 }
 
-.data-table tr:nth-child(even) { background: var(--bg-warm); }
+.data-table tr:nth-child(even) {
+  background: var(--bg-warm);
+}
 
 /* ═══════════════════════════════════════════════════
    LOGIN FORM
@@ -749,7 +767,9 @@ a:hover { color: var(--accent-gold); }
   margin-bottom: 22px;
 }
 
-.form-field { margin-bottom: 16px; }
+.form-field {
+  margin-bottom: 16px;
+}
 
 .form-field label {
   display: block;
@@ -770,7 +790,9 @@ a:hover { color: var(--accent-gold); }
   transition: border-color 0.15s;
 }
 
-.form-field input:focus { border-color: var(--primary-navy); }
+.form-field input:focus {
+  border-color: var(--primary-navy);
+}
 
 /* ─── Form hint text ─── */
 .form-hint {
@@ -792,7 +814,9 @@ a:hover { color: var(--accent-gold); }
   transition: background 0.15s;
 }
 
-.btn-submit:hover { background: var(--primary-light); }
+.btn-submit:hover {
+  background: var(--primary-light);
+}
 
 /* ═══════════════════════════════════════════════════
    FOOTER
@@ -808,8 +832,13 @@ a:hover { color: var(--accent-gold); }
   line-height: 1.8;
 }
 
-.site-footer strong { color: #FFFFFF; }
-.site-footer p { margin: 2px 0; }
+.site-footer strong {
+  color: #FFFFFF;
+}
+
+.site-footer p {
+  margin: 2px 0;
+}
 
 /* ═══════════════════════════════════════════════════
    SEARCH, FILTERS, TABS, API STATES & COMMENTS
@@ -1162,17 +1191,48 @@ a:hover { color: var(--accent-gold); }
 }
 
 @media (max-width: 640px) {
-  .header-inner { flex-direction: column; align-items: flex-start; }
-  .disciplines-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
-  .article-sheet { padding: 22px 18px; }
-  .article-sheet h1 { font-size: 1.4rem; }
-  .comments-section { padding: 20px 18px; }
-  .doi-text { margin-left: 0; width: 100%; }
-  .container { padding: 24px 16px; }
-  .intro-banner { padding: 20px 18px; }
-  .paper-card { padding: 18px 16px; }
+  .header-inner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .disciplines-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .article-sheet {
+    padding: 22px 18px;
+  }
+
+  .article-sheet h1 {
+    font-size: 1.4rem;
+  }
+
+  .comments-section {
+    padding: 20px 18px;
+  }
+
+  .doi-text {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .container {
+    padding: 24px 16px;
+  }
+
+  .intro-banner {
+    padding: 20px 18px;
+  }
+
+  .paper-card {
+    padding: 18px 16px;
+  }
 }
 
 @media (max-width: 400px) {
-  .disciplines-grid { grid-template-columns: 1fr; }
+  .disciplines-grid {
+    grid-template-columns: 1fr;
+  }
 }
